@@ -306,12 +306,23 @@
       position: absolute; inset: 0; display: grid; place-items: center;
       opacity: 1; transition: opacity 1.2s var(--ease);
     }
+    .portal-fallback > * { grid-area: 1 / 1; }
     html.is-3d .portal-fallback { opacity: 0; }
     .portal-svg {
       width: min(78vh, 88vw); height: auto; overflow: visible;
       transform: translateY(-2%) scale(calc(1 + var(--hp, 0) * 0.18));
-      transition: transform .2s linear;
+      will-change: transform;
+      backface-visibility: hidden;
     }
+    .portal-glow {
+      position: absolute; left: 50%; top: 46%; width: min(46vh, 56vw); aspect-ratio: 1;
+      transform: translate(-50%, -50%) scale(.85); pointer-events: none;
+      background: radial-gradient(circle at 50% 50%,
+        rgba(214,255,252,.28) 0%, rgba(143,243,239,.14) 22%,
+        rgba(16,217,214,.06) 44%, rgba(16,217,214,0) 66%);
+      opacity: .1; will-change: transform, opacity;
+    }
+    .portal-svg.depth { display: none; }
     .portal-svg .p-out { fill: none; stroke: rgba(201,204,206,.38); stroke-width: .9; }
     .portal-svg .p-in { fill: none; stroke: rgba(143,243,239,.5); stroke-width: .9; }
     .portal-svg .p-core { fill: none; stroke: rgba(237,235,227,.22); stroke-width: .7; }
@@ -927,12 +938,17 @@
       .site-nav { padding: 16px var(--gut); }
       .hero-meta { top: 86px; font-size: 8px; }
       .hero-meta .right { display: none; }
-      html.js .hero { height: 240vh; }
+      html.js .hero { height: 180vh; }
       .hero-title { font-size: clamp(44px, 10.4vw, 82px); }
       .hero-content { padding-top: 20px; }
       .hero-rail { grid-template-columns: 1fr; gap: 0; }
-      .rail-side { display: none; }
+      .rail-side { display: block; text-align: left; margin-top: 14px; }
+      .rail-hint { display: none; }
+      .rail-caption { font-size: clamp(12px, 3.4vw, 14px); max-width: 420px; margin-left: 0; min-height: 2.6em; }
       .stages { gap: 14px; }
+      .portal-svg.depth { display: block; opacity: .46; }
+      .portal-svg.depth.d2 { opacity: .24; }
+      .grain { inset: -15%; background-size: 180px 180px; }
       .manifesto-top { grid-template-columns: 1fr; }
       .manifesto-stamp { display: none; }
       .manifesto-body { grid-template-columns: 1fr; gap: 18px; }
@@ -1003,6 +1019,35 @@
       .footer-nav { gap: 14px; }
       .footer-big { font-size: 15.6vw; letter-spacing: -.065em; }
     }
+    /* telas curtas: a legenda de etapa ocupa a base do hero, então enxugamos o conteúdo */
+    @media (max-width: 900px) and (max-height: 720px) {
+      .hero-note { display: none; }
+      .rail-caption { min-height: 0; }
+      .hero-content { padding-bottom: 26px; }
+      .hero-actions { margin-top: 20px; }
+      .hero-sub { margin-top: 16px; }
+    }
+    /* celular pequeno: aperta o conteúdo para a legenda não encostar nos botões */
+    @media (max-width: 900px) and (max-height: 600px) {
+      .hero-title { font-size: clamp(30px, 10.2vw, 40px); }
+      .hero-eyebrow { margin-bottom: 14px; }
+      .hero-sub { font-size: 12px; margin-top: 14px; line-height: 1.5; }
+      .hero-actions { margin-top: 16px; }
+      .hero-note { display: none; }
+      .hero-rail { bottom: 10px; padding-top: 10px; }
+      .stages { gap: 6px 12px; }
+      .rail-side { margin-top: 8px; }
+      .rail-caption { font-size: 11.5px; min-height: 0; }
+    }
+    /* celular deitado: altura é o recurso escasso — rail sai, tipografia encolhe */
+    @media (max-width: 900px) and (max-height: 560px) {
+      .hero-sticky { min-height: 0; }
+      .hero-rail, .hero-meta { display: none; }
+      .hero-title { font-size: clamp(26px, 5.4vh, 38px); }
+      .hero-eyebrow { margin-bottom: 10px; }
+      .hero-sub { font-size: 11.5px; max-width: 440px; margin-top: 12px; line-height: 1.45; }
+      .hero-actions { margin-top: 14px; }
+    }
 
     @media (prefers-reduced-motion: reduce) {
       html.js { scroll-behavior: auto; }
@@ -1019,6 +1064,7 @@
     }
 
     html.no-js .boot, html.no-js .reticle, html.no-js .flash { display: none !important; }
+    html.no-js .portal-svg.depth { display: none; }
     html.no-js .hero-title .line-in { transform: none; }
     html.no-js .hero-eyebrow, html.no-js .hero-sub, html.no-js .hero-actions, html.no-js .hero-note { opacity: 1; transform: none; }
     html.no-js .hero { height: 100svh; }
@@ -1087,7 +1133,16 @@
 
         <div class="portal-stage" aria-hidden="true">
           <div class="portal-fallback" id="portalFallback">
-            <svg class="portal-svg" viewBox="0 0 600 720" fill="none">
+            <div class="portal-glow" aria-hidden="true"></div>
+            <svg class="portal-svg depth d2" viewBox="0 0 600 720" fill="none" aria-hidden="true">
+              <path class="p-out" d="M60 690V300a240 240 0 01480 0v390" />
+              <path class="p-in" d="M170 690V334a130 130 0 01260 0v356" />
+            </svg>
+            <svg class="portal-svg depth d1" viewBox="0 0 600 720" fill="none" aria-hidden="true">
+              <path class="p-out" d="M60 690V300a240 240 0 01480 0v390" />
+              <path class="p-in" d="M170 690V334a130 130 0 01260 0v356" />
+            </svg>
+            <svg class="portal-svg main" viewBox="0 0 600 720" fill="none" aria-hidden="true">
               <defs>
                 <filter id="portalGlow" x="-30%" y="-30%" width="160%" height="160%">
                   <feGaussianBlur stdDeviation="6" result="b" />
@@ -1673,7 +1728,7 @@
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const root = document.documentElement;
 
-      const state = { p: 0, stage: -1, armed: true };
+      const state = { p: 0, stage: -1, armed: true, lastP: -1 };
 
       /* ---------- boot ---------- */
       const boot = $('#boot');
@@ -1761,6 +1816,11 @@
       const flash = $('#flash');
       const railCaption = $('#railCaption');
       const stages = $$('.stage');
+      const railBar = $('.rail-progress i');
+      const portalSvg = $('.portal-svg.main');
+      const portalD1 = $('.portal-svg.d1');
+      const portalD2 = $('.portal-svg.d2');
+      const portalGlow = $('.portal-glow');
       const captions = [
         'Planilhas, retrabalho e decisões no escuro.',
         'Sistemas começam a conversar entre si.',
@@ -1782,7 +1842,21 @@
         if (reduce) return;
 
         state.p = heroProgress();
-        root.style.setProperty('--hp', state.p.toFixed(4));
+        const p = state.p;
+
+        // Não escrever custom property no :root durante o scroll: isso invalida
+        // o estilo de todo o documento a cada frame e era o gargalo no mobile.
+        if (p !== state.lastP) {
+          state.lastP = p;
+          if (portalSvg) portalSvg.style.transform = 'translateY(-2%) scale(' + (1 + p * 0.18).toFixed(4) + ')';
+          if (portalD1) portalD1.style.transform = 'translateY(-2%) scale(' + (0.84 + p * 0.12).toFixed(4) + ')';
+          if (portalD2) portalD2.style.transform = 'translateY(-2%) scale(' + (0.7 + p * 0.08).toFixed(4) + ')';
+          if (portalGlow) {
+            portalGlow.style.opacity = (0.1 + p * 0.45).toFixed(3);
+            portalGlow.style.transform = 'translate(-50%,-50%) scale(' + (0.85 + p * 0.42).toFixed(3) + ')';
+          }
+          if (railBar) railBar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+        }
 
         const fade = Math.min(1, Math.max(0, (state.p - 0.4) / 0.22));
         if (heroContent) {
